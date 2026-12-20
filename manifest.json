@@ -1,0 +1,25 @@
+{
+  "name": "Đếm Ngày — Hành Trình Cá Nhân",
+  "short_name": "Đếm Ngày",
+  "description": "Ứng dụng web đếm ngày đã qua từ mốc thời gian bất kỳ, hỗ trợ cột mốc, nhật ký và tùy biến giao diện.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#e4eef2",
+  "theme_color": "#2d6a7a",
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

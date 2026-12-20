@@ -1,0 +1,1850 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#2d6a7a" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Đếm Ngày" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="apple-touch-icon" href="icon-192.png" />
+  <title>Đếm Ngày — Hành Trình Cá Nhân</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <style>
+    :root {
+      --accent: #2d6a7a;
+      --accent-soft: rgba(45, 106, 122, 0.14);
+      --accent-contrast: #ffffff;
+      --bg-grad-1: #e4eef2;
+      --bg-grad-2: #e7efe9;
+      --bg-grad-3: #f6f4ef;
+      --surface: rgba(255, 255, 255, 0.72);
+      --surface-strong: rgba(255, 255, 255, 0.90);
+      --surface-border: rgba(255, 255, 255, 0.78);
+      --text-main: #18262e;
+      --text-muted: #566b75;
+      --shadow: 0 12px 32px rgba(24, 38, 46, 0.08);
+      --card-radius: 22px;
+      --pill-radius: 999px;
+      --blur-amount: 14px;
+      --bg-blur: 0px;
+      --bg-darken: 0.12;
+      --font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    body[data-theme="minimal"] {
+      --bg-grad-1: #f5f6f8;
+      --bg-grad-2: #f7f8fa;
+      --bg-grad-3: #ffffff;
+      --surface: #ffffff;
+      --surface-strong: #ffffff;
+      --surface-border: #e5e9ee;
+      --text-main: #111827;
+      --text-muted: #6b7280;
+      --shadow: 0 4px 16px rgba(17, 24, 39, 0.05);
+      --blur-amount: 0px;
+    }
+
+    body[data-theme="pastel"] {
+      --bg-grad-1: #f7e9ee;
+      --bg-grad-2: #eeeaf8;
+      --bg-grad-3: #fdf3e7;
+      --surface: rgba(255, 255, 255, 0.78);
+      --surface-strong: rgba(255, 255, 255, 0.94);
+      --surface-border: rgba(255, 255, 255, 0.85);
+      --text-main: #2d2638;
+      --text-muted: #6c617a;
+      --shadow: 0 12px 32px rgba(72, 52, 92, 0.08);
+      --blur-amount: 14px;
+    }
+
+    body[data-theme="dark"] {
+      --bg-grad-1: #0f172a;
+      --bg-grad-2: #111c2d;
+      --bg-grad-3: #172336;
+      --surface: rgba(26, 38, 56, 0.72);
+      --surface-strong: rgba(26, 38, 56, 0.92);
+      --surface-border: rgba(255, 255, 255, 0.12);
+      --text-main: #f1f5f9;
+      --text-muted: #94a3b8;
+      --shadow: 0 14px 36px rgba(0, 0, 0, 0.35);
+      --blur-amount: 16px;
+    }
+
+    body[data-font="serif"] {
+      --font-family: Georgia, "Times New Roman", serif;
+    }
+
+    body[data-font="rounded"] {
+      --font-family: "Quicksand", "Nunito", ui-rounded, "SF Pro Rounded", "Hiragino Maru Gothic ProN", system-ui, sans-serif;
+    }
+
+    body[data-corners="soft"] {
+      --card-radius: 30px;
+    }
+
+    body[data-corners="sharp"] {
+      --card-radius: 10px;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      font-family: var(--font-family);
+      color: var(--text-main);
+      overflow-x: hidden;
+    }
+
+    body {
+      background: linear-gradient(145deg, var(--bg-grad-1) 0%, var(--bg-grad-2) 48%, var(--bg-grad-3) 100%);
+      transition: color 0.25s ease, background 0.35s ease;
+    }
+
+    .bg-layer {
+      position: fixed;
+      inset: -24px;
+      z-index: 0;
+      background-size: cover;
+      background-position: center;
+      background-repeat: no-repeat;
+      filter: blur(var(--bg-blur));
+      transform: scale(1.04);
+      pointer-events: none;
+      transition: filter 0.15s ease;
+    }
+
+    .bg-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 1;
+      background: rgba(15, 23, 34, var(--bg-darken));
+      pointer-events: none;
+      transition: background 0.15s ease;
+    }
+
+    .bg-overlay.no-image {
+      background: transparent;
+    }
+
+    .app-shell {
+      position: relative;
+      z-index: 2;
+      max-width: 480px;
+      margin: 0 auto;
+      min-height: 100dvh;
+      padding: max(16px, env(safe-area-inset-top)) 16px calc(104px + env(safe-area-inset-bottom)) 16px;
+    }
+
+    .glass-card {
+      background: var(--surface);
+      border: 1px solid var(--surface-border);
+      border-radius: var(--card-radius);
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(var(--blur-amount));
+      -webkit-backdrop-filter: blur(var(--blur-amount));
+      transition: border-radius 0.2s ease, background 0.25s ease, border-color 0.25s ease;
+    }
+
+    .glass-strong {
+      background: var(--surface-strong);
+      border: 1px solid var(--surface-border);
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(calc(var(--blur-amount) + 4px));
+      -webkit-backdrop-filter: blur(calc(var(--blur-amount) + 4px));
+    }
+
+    .accent-bg {
+      background: var(--accent);
+      color: var(--accent-contrast);
+    }
+
+    .accent-soft-bg {
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+
+    .accent-text {
+      color: var(--accent);
+    }
+
+    .accent-border {
+      border-color: var(--accent) !important;
+    }
+
+    .muted-text {
+      color: var(--text-muted);
+    }
+
+    .tab-bar {
+      position: fixed;
+      left: 50%;
+      bottom: max(12px, env(safe-area-inset-bottom));
+      transform: translateX(-50%);
+      width: calc(100% - 28px);
+      max-width: 452px;
+      z-index: 40;
+      border-radius: 26px;
+      padding: 6px;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 4px;
+    }
+
+    .tab-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      padding: 8px 4px;
+      border-radius: 20px;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-muted);
+      background: transparent;
+      border: none;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .tab-btn.active {
+      color: var(--accent);
+      background: var(--accent-soft);
+    }
+
+    .counter-num {
+      font-size: clamp(3.6rem, 15vw, 4.9rem);
+      line-height: 1;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      font-variant-numeric: tabular-nums;
+    }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 6px;
+      border-radius: 999px;
+      background: rgba(120, 140, 155, 0.25);
+      outline: none;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: var(--accent);
+      border: 3px solid #ffffff;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+      cursor: pointer;
+    }
+
+    input[type="range"]::-moz-range-thumb {
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: var(--accent);
+      border: 3px solid #ffffff;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+      cursor: pointer;
+    }
+
+    .field-input {
+      width: 100%;
+      border-radius: 14px;
+      border: 1px solid rgba(120, 140, 155, 0.28);
+      background: rgba(255, 255, 255, 0.55);
+      color: var(--text-main);
+      padding: 10px 12px;
+      font-size: 14px;
+      outline: none;
+      transition: border-color 0.2s ease, background 0.2s ease;
+    }
+
+    body[data-theme="dark"] .field-input {
+      background: rgba(15, 23, 42, 0.55);
+      border-color: rgba(255, 255, 255, 0.16);
+      color: #f1f5f9;
+    }
+
+    .field-input:focus {
+      border-color: var(--accent);
+    }
+
+    .switch {
+      position: relative;
+      display: inline-block;
+      width: 48px;
+      height: 28px;
+      flex-shrink: 0;
+    }
+
+    .switch input {
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+
+    .switch-slider {
+      position: absolute;
+      cursor: pointer;
+      inset: 0;
+      background-color: rgba(120, 140, 155, 0.32);
+      transition: 0.2s;
+      border-radius: 999px;
+    }
+
+    .switch-slider:before {
+      position: absolute;
+      content: "";
+      height: 22px;
+      width: 22px;
+      left: 3px;
+      bottom: 3px;
+      background-color: white;
+      transition: 0.2s;
+      border-radius: 50%;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.18);
+    }
+
+    .switch input:checked + .switch-slider {
+      background-color: var(--accent);
+    }
+
+    .switch input:checked + .switch-slider:before {
+      transform: translateX(20px);
+    }
+
+    .timeline-line {
+      position: relative;
+      padding-left: 22px;
+    }
+
+    .timeline-line::before {
+      content: "";
+      position: absolute;
+      left: 6px;
+      top: 10px;
+      bottom: 10px;
+      width: 2px;
+      background: var(--accent-soft);
+    }
+
+    .timeline-dot {
+      position: absolute;
+      left: -21px;
+      top: 18px;
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 0 4px var(--accent-soft);
+    }
+
+    .fade-view {
+      animation: fadeIn 0.22s ease;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .toast-box {
+      position: fixed;
+      top: max(18px, env(safe-area-inset-top));
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 90;
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+      white-space: nowrap;
+      max-width: calc(100% - 32px);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      pointer-events: none;
+      transition: opacity 0.25s ease, transform 0.25s ease;
+    }
+
+    .pin-screen {
+      position: fixed;
+      inset: 0;
+      z-index: 80;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      background: linear-gradient(145deg, var(--bg-grad-1) 0%, var(--bg-grad-2) 50%, var(--bg-grad-3) 100%);
+    }
+
+    .pin-key {
+      width: 68px;
+      height: 68px;
+      border-radius: 50%;
+      font-size: 22px;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      border: 1px solid var(--surface-border);
+      background: var(--surface);
+      color: var(--text-main);
+      box-shadow: 0 6px 16px rgba(0,0,0,0.06);
+      transition: transform 0.1s ease, background 0.15s ease;
+    }
+
+    .pin-key:active {
+      transform: scale(0.94);
+      background: var(--accent-soft);
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 70;
+      background: rgba(15, 23, 34, 0.45);
+      backdrop-filter: blur(4px);
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      padding: 12px;
+    }
+
+    @media (min-width: 640px) {
+      .modal-backdrop {
+        align-items: center;
+      }
+    }
+
+    .modal-sheet {
+      width: 100%;
+      max-width: 440px;
+      max-height: 88dvh;
+      overflow-y: auto;
+      padding: 20px;
+      border-radius: 26px;
+    }
+  </style>
+</head>
+<body data-theme="glass" data-font="sans" data-corners="rounded">
+  <div id="bgLayer" class="bg-layer"></div>
+  <div id="bgOverlay" class="bg-overlay no-image"></div>
+
+  <div id="toast" class="toast-box glass-strong opacity-0 -translate-y-3" aria-live="polite"></div>
+
+  <div id="pinScreen" class="pin-screen hidden">
+    <div class="w-full max-w-xs text-center">
+      <div class="w-14 h-14 mx-auto rounded-2xl accent-soft-bg flex items-center justify-center mb-4">
+        <i data-lucide="lock" class="w-7 h-7"></i>
+      </div>
+      <h2 id="pinTitle" class="text-xl font-bold mb-1">Nhập mã PIN</h2>
+      <p id="pinSubtitle" class="text-sm muted-text mb-6">Nhập 4 chữ số để mở khóa ứng dụng</p>
+      <div id="pinDots" class="flex items-center justify-center gap-4 mb-8"></div>
+      <div class="grid grid-cols-3 gap-4 justify-items-center mb-6">
+        <button type="button" class="pin-key" data-pin-num="1">1</button>
+        <button type="button" class="pin-key" data-pin-num="2">2</button>
+        <button type="button" class="pin-key" data-pin-num="3">3</button>
+        <button type="button" class="pin-key" data-pin-num="4">4</button>
+        <button type="button" class="pin-key" data-pin-num="5">5</button>
+        <button type="button" class="pin-key" data-pin-num="6">6</button>
+        <button type="button" class="pin-key" data-pin-num="7">7</button>
+        <button type="button" class="pin-key" data-pin-num="8">8</button>
+        <button type="button" class="pin-key" data-pin-num="9">9</button>
+        <button type="button" id="pinCancelBtn" class="pin-key text-sm font-medium hidden">Hủy</button>
+        <div id="pinSpacer"></div>
+        <button type="button" class="pin-key" data-pin-num="0">0</button>
+        <button type="button" id="pinBackBtn" class="pin-key" aria-label="Xóa số">
+          <i data-lucide="delete" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <p id="pinError" class="text-sm font-medium text-rose-500 min-h-[20px]"></p>
+    </div>
+  </div>
+
+  <main class="app-shell">
+    <!-- TAB: HOME -->
+    <section id="view-home" class="space-y-4 fade-view">
+      <div class="flex items-center justify-between px-1">
+        <button type="button" id="statusQuoteBtn" class="flex items-center gap-2 text-sm muted-text hover:opacity-80 transition text-left truncate max-w-[82%]">
+          <i data-lucide="sparkles" class="w-4 h-4 accent-text shrink-0"></i>
+          <span id="statusQuoteText" class="truncate">Bắt đầu hành trình mới</span>
+        </button>
+        <button type="button" id="quickLockBtn" class="w-9 h-9 rounded-full glass-card flex items-center justify-center shrink-0 hidden" title="Khóa ứng dụng">
+          <i data-lucide="lock" class="w-4 h-4 accent-text"></i>
+        </button>
+      </div>
+
+      <div id="milestoneBanner" class="glass-card p-3.5 accent-soft-bg flex items-center gap-3 hidden">
+        <div class="w-9 h-9 rounded-xl accent-bg flex items-center justify-center shrink-0">
+          <i data-lucide="party-popper" class="w-5 h-5"></i>
+        </div>
+        <div class="min-w-0">
+          <p id="milestoneBannerTitle" class="text-sm font-bold leading-snug"></p>
+          <p id="milestoneBannerSub" class="text-xs opacity-85"></p>
+        </div>
+      </div>
+
+      <div class="glass-card p-4 flex items-center justify-between gap-3">
+        <div class="flex items-center gap-3 min-w-0">
+          <div id="mainIconBox" class="w-11 h-11 rounded-2xl accent-soft-bg flex items-center justify-center text-xl shrink-0">📅</div>
+          <div class="min-w-0">
+            <h1 id="mainTitle" class="font-bold text-base truncate">Hành trình của tôi</h1>
+            <p id="mainStartLabel" class="text-xs muted-text mt-0.5">Từ 20/12/2025</p>
+          </div>
+        </div>
+        <button type="button" id="editMainBtn" class="px-3 py-1.5 rounded-full accent-soft-bg text-xs font-semibold shrink-0 flex items-center gap-1.5">
+          <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+          Sửa
+        </button>
+      </div>
+
+      <div class="glass-card px-5 py-8 text-center relative overflow-hidden">
+        <div id="mainCounterDisplay"></div>
+        <div id="liveClockWrap" class="mt-4 inline-flex items-center gap-2 px-4 py-1.5 rounded-full accent-soft-bg text-sm font-semibold tabular-nums">
+          <i data-lucide="clock" class="w-3.5 h-3.5"></i>
+          <span id="liveClock">00:00:00</span>
+        </div>
+        <div class="mt-5 flex items-center justify-center gap-2">
+          <button type="button" class="display-chip px-3 py-1 rounded-full text-xs font-semibold border border-transparent transition" data-display-mode="days">Tổng ngày</button>
+          <button type="button" class="display-chip px-3 py-1 rounded-full text-xs font-semibold border border-transparent transition" data-display-mode="ymd">Năm·Tháng·Ngày</button>
+          <button type="button" class="display-chip px-3 py-1 rounded-full text-xs font-semibold border border-transparent transition" data-display-mode="both">Cả hai</button>
+        </div>
+      </div>
+
+      <div class="glass-card p-4">
+        <div class="flex items-center justify-between text-sm mb-2.5 gap-2">
+          <span id="nextMilestoneLabel" class="font-semibold">Mốc tiếp theo: 400 ngày</span>
+          <span id="nextMilestoneRemain" class="accent-text font-semibold whitespace-nowrap">Còn 35 ngày</span>
+        </div>
+        <div class="w-full h-2.5 rounded-full overflow-hidden" style="background: rgba(120,140,155,0.2);">
+          <div id="nextMilestoneBar" class="h-full rounded-full accent-bg transition-all duration-500" style="width: 0%;"></div>
+        </div>
+        <div class="flex items-center justify-between text-xs muted-text mt-2">
+          <span id="nextMilestoneDate">Ngày đạt: --/--/----</span>
+          <span id="nextMilestonePct">0%</span>
+        </div>
+      </div>
+
+      <div class="pt-1">
+        <div class="flex items-center justify-between px-1 mb-2.5">
+          <h2 class="text-sm font-bold muted-text">Bộ đếm phụ</h2>
+          <button type="button" id="addTrackerBtn" class="text-xs font-semibold accent-text flex items-center gap-1">
+            <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+            Thêm bộ đếm
+          </button>
+        </div>
+        <div id="secondaryTrackersList" class="space-y-2.5"></div>
+      </div>
+    </section>
+
+    <!-- TAB: MILESTONES -->
+    <section id="view-milestones" class="space-y-4 hidden fade-view">
+      <div class="flex items-center justify-between px-1">
+        <div>
+          <h1 class="text-xl font-bold">Cột mốc đặc biệt</h1>
+          <p class="text-xs muted-text">Theo dõi ngày sắp tới &amp; sự kiện đã qua</p>
+        </div>
+        <button type="button" id="addMilestoneBtn" class="px-3.5 py-2 rounded-full accent-bg text-xs font-semibold flex items-center gap-1.5 shadow-sm">
+          <i data-lucide="plus" class="w-4 h-4"></i>
+          Thêm
+        </button>
+      </div>
+
+      <div class="flex gap-2">
+        <button type="button" class="ms-filter px-3.5 py-1.5 rounded-full text-xs font-semibold glass-card" data-ms-filter="all">Tất cả</button>
+        <button type="button" class="ms-filter px-3.5 py-1.5 rounded-full text-xs font-semibold glass-card" data-ms-filter="up">Đếm xuôi</button>
+        <button type="button" class="ms-filter px-3.5 py-1.5 rounded-full text-xs font-semibold glass-card" data-ms-filter="down">Đếm ngược</button>
+      </div>
+
+      <div class="glass-card p-3.5">
+        <p class="text-xs font-semibold muted-text mb-2">Thêm nhanh từ ngày bắt đầu chính</p>
+        <div class="flex flex-wrap gap-2">
+          <button type="button" class="quick-ms px-3 py-1.5 rounded-full text-xs font-semibold accent-soft-bg" data-days="100">+100 ngày</button>
+          <button type="button" class="quick-ms px-3 py-1.5 rounded-full text-xs font-semibold accent-soft-bg" data-days="200">+200 ngày</button>
+          <button type="button" class="quick-ms px-3 py-1.5 rounded-full text-xs font-semibold accent-soft-bg" data-days="365">+1 năm</button>
+          <button type="button" class="quick-ms px-3 py-1.5 rounded-full text-xs font-semibold accent-soft-bg" data-days="500">+500 ngày</button>
+          <button type="button" class="quick-ms px-3 py-1.5 rounded-full text-xs font-semibold accent-soft-bg" data-days="1000">+1000 ngày</button>
+        </div>
+      </div>
+
+      <div id="milestonesGrid" class="grid grid-cols-1 gap-3"></div>
+    </section>
+
+    <!-- TAB: JOURNAL -->
+    <section id="view-journal" class="space-y-4 hidden fade-view">
+      <div class="flex items-center justify-between px-1">
+        <div>
+          <h1 class="text-xl font-bold">Nhật ký &amp; Dòng thời gian</h1>
+          <p class="text-xs muted-text">Ghi lại những mốc đáng nhớ kèm ảnh</p>
+        </div>
+        <button type="button" id="addJournalBtn" class="px-3.5 py-2 rounded-full accent-bg text-xs font-semibold flex items-center gap-1.5 shadow-sm">
+          <i data-lucide="plus" class="w-4 h-4"></i>
+          Ghi mới
+        </button>
+      </div>
+
+      <div id="journalList" class="timeline-line space-y-3.5"></div>
+    </section>
+
+    <!-- TAB: SETTINGS -->
+    <section id="view-settings" class="space-y-4 hidden fade-view">
+      <div class="px-1">
+        <h1 class="text-xl font-bold">Tùy biến &amp; Cài đặt</h1>
+        <p class="text-xs muted-text">Tự chỉnh giao diện, hiển thị và dữ liệu lưu trên máy</p>
+      </div>
+
+      <div class="glass-card p-4 space-y-3.5">
+        <div class="flex items-center gap-2 font-bold text-sm">
+          <i data-lucide="palette" class="w-4 h-4 accent-text"></i>
+          Giao diện &amp; Màu chủ đạo
+        </div>
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+          <button type="button" class="theme-btn px-3 py-2 rounded-xl border text-xs font-semibold transition" data-theme-choice="glass">Glass</button>
+          <button type="button" class="theme-btn px-3 py-2 rounded-xl border text-xs font-semibold transition" data-theme-choice="minimal">Tối giản</button>
+          <button type="button" class="theme-btn px-3 py-2 rounded-xl border text-xs font-semibold transition" data-theme-choice="pastel">Pastel</button>
+          <button type="button" class="theme-btn px-3 py-2 rounded-xl border text-xs font-semibold transition" data-theme-choice="dark">Dark Mode</button>
+        </div>
+        <div>
+          <p class="text-xs muted-text mb-2">Màu chủ đạo</p>
+          <div class="flex items-center gap-3 flex-wrap">
+            <button type="button" class="color-dot w-8 h-8 rounded-full border-2 border-white shadow" style="background:#2d6a7a" data-color="#2d6a7a" aria-label="Xanh sương"></button>
+            <button type="button" class="color-dot w-8 h-8 rounded-full border-2 border-white shadow" style="background:#4f7d65" data-color="#4f7d65" aria-label="Xanh lá dịu"></button>
+            <button type="button" class="color-dot w-8 h-8 rounded-full border-2 border-white shadow" style="background:#b5835a" data-color="#b5835a" aria-label="Cát ấm"></button>
+            <button type="button" class="color-dot w-8 h-8 rounded-full border-2 border-white shadow" style="background:#7c6da8" data-color="#7c6da8" aria-label="Tím nhạt"></button>
+            <button type="button" class="color-dot w-8 h-8 rounded-full border-2 border-white shadow" style="background:#334155" data-color="#334155" aria-label="Xám than"></button>
+            <label class="w-8 h-8 rounded-full border-2 border-dashed border-slate-400 flex items-center justify-center cursor-pointer text-xs muted-text" title="Chọn màu bất kỳ">
+              +
+              <input id="customColorInput" type="color" class="sr-only" />
+            </label>
+          </div>
+        </div>
+      </div>
+
+      <div class="glass-card p-4 space-y-4">
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2 font-bold text-sm">
+            <i data-lucide="image" class="w-4 h-4 accent-text"></i>
+            Hình nền &amp; Hiển thị
+          </div>
+          <div class="flex items-center gap-2">
+            <label class="px-3 py-1.5 rounded-full accent-soft-bg text-xs font-semibold cursor-pointer">
+              Tải ảnh
+              <input id="bgUploadInput" type="file" accept="image/*" class="sr-only" />
+            </label>
+            <button type="button" id="removeBgBtn" class="px-2.5 py-1.5 rounded-full text-xs font-semibold text-rose-500 border border-rose-200 hidden">Xóa</button>
+          </div>
+        </div>
+
+        <div>
+          <div class="flex justify-between text-xs mb-1.5">
+            <span class="muted-text">Độ mờ ảnh nền</span>
+            <span id="blurVal" class="font-semibold">0px</span>
+          </div>
+          <input id="blurSlider" type="range" min="0" max="24" value="0" />
+        </div>
+
+        <div>
+          <div class="flex justify-between text-xs mb-1.5">
+            <span class="muted-text">Độ tối phủ nền</span>
+            <span id="darkenVal" class="font-semibold">12%</span>
+          </div>
+          <input id="darkenSlider" type="range" min="0" max="70" value="12" />
+        </div>
+
+        <div class="flex items-center justify-between">
+          <div>
+            <p class="text-sm font-medium">Hiện đồng hồ giờ:phút:giây</p>
+            <p class="text-xs muted-text">Cập nhật theo thời gian thực</p>
+          </div>
+          <label class="switch">
+            <input id="showClockToggle" type="checkbox" checked />
+            <span class="switch-slider"></span>
+          </label>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3 pt-1">
+          <div>
+            <label for="fontSelect" class="text-xs muted-text block mb-1">Kiểu chữ</label>
+            <select id="fontSelect" class="field-input">
+              <option value="sans">Sans hiện đại</option>
+              <option value="serif">Serif thanh lịch</option>
+              <option value="rounded">Bo tròn nhẹ</option>
+            </select>
+          </div>
+          <div>
+            <label for="cornerSelect" class="text-xs muted-text block mb-1">Khung thẻ</label>
+            <select id="cornerSelect" class="field-input">
+              <option value="rounded">Bo góc vừa</option>
+              <option value="soft">Bo góc mềm</option>
+              <option value="sharp">Vuông tối giản</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <div class="glass-card p-4 space-y-3">
+        <div class="flex items-center gap-2 font-bold text-sm">
+          <i data-lucide="shield" class="w-4 h-4 accent-text"></i>
+          Dữ liệu &amp; Bảo mật
+        </div>
+
+        <div class="flex items-center justify-between py-1">
+          <div>
+            <p class="text-sm font-medium">Khóa mã PIN (4 số)</p>
+            <p id="pinStatusText" class="text-xs muted-text">Đang tắt</p>
+          </div>
+          <label class="switch">
+            <input id="pinToggle" type="checkbox" />
+            <span class="switch-slider"></span>
+          </label>
+        </div>
+
+        <button type="button" id="changePinBtn" class="w-full py-2.5 px-3 rounded-xl accent-soft-bg text-sm font-semibold flex items-center justify-between hidden">
+          <span>Đổi mã PIN</span>
+          <i data-lucide="chevron-right" class="w-4 h-4"></i>
+        </button>
+
+        <div class="border-t border-slate-400/20 pt-3 space-y-2">
+          <button type="button" id="exportBtn" class="w-full py-2.5 px-3 rounded-xl glass-card text-sm font-medium flex items-center justify-between">
+            <span class="flex items-center gap-2"><i data-lucide="download" class="w-4 h-4 accent-text"></i> Sao lưu dữ liệu (Xuất JSON)</span>
+            <i data-lucide="chevron-right" class="w-4 h-4 muted-text"></i>
+          </button>
+
+          <label class="w-full py-2.5 px-3 rounded-xl glass-card text-sm font-medium flex items-center justify-between cursor-pointer">
+            <span class="flex items-center gap-2"><i data-lucide="upload" class="w-4 h-4 accent-text"></i> Khôi phục dữ liệu (Nhập JSON)</span>
+            <i data-lucide="chevron-right" class="w-4 h-4 muted-text"></i>
+            <input id="importInput" type="file" accept=".json,application/json" class="sr-only" />
+          </label>
+
+          <button type="button" id="resetBtn" class="w-full py-2.5 px-3 rounded-xl text-sm font-medium text-rose-500 flex items-center justify-between border border-rose-400/25">
+            <span class="flex items-center gap-2"><i data-lucide="rotate-ccw" class="w-4 h-4"></i> Đặt lại dữ liệu mẫu</span>
+            <i data-lucide="chevron-right" class="w-4 h-4"></i>
+          </button>
+        </div>
+      </div>
+
+      <p class="text-center text-xs muted-text pb-2">Dữ liệu được lưu trực tiếp trên trình duyệt thiết bị của bạn.</p>
+    </section>
+  </main>
+
+  <nav class="tab-bar glass-strong" aria-label="Điều hướng chính">
+    <button type="button" class="tab-btn active" data-tab="home">
+      <i data-lucide="home" class="w-5 h-5"></i>
+      <span>Trang chủ</span>
+    </button>
+    <button type="button" class="tab-btn" data-tab="milestones">
+      <i data-lucide="flag" class="w-5 h-5"></i>
+      <span>Cột mốc</span>
+    </button>
+    <button type="button" class="tab-btn" data-tab="journal">
+      <i data-lucide="book-open" class="w-5 h-5"></i>
+      <span>Nhật ký</span>
+    </button>
+    <button type="button" class="tab-btn" data-tab="settings">
+      <i data-lucide="settings" class="w-5 h-5"></i>
+      <span>Cài đặt</span>
+    </button>
+  </nav>
+
+  <div id="modalRoot" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div id="modalSheet" class="modal-sheet glass-strong"></div>
+  </div>
+
+  <script>
+    (function () {
+      const STORAGE_KEY = "day_counter_app_v1";
+
+      function todayISO() {
+        const d = new Date();
+        const y = d.getFullYear();
+        const m = String(d.getMonth() + 1).padStart(2, "0");
+        const day = String(d.getDate()).padStart(2, "0");
+        return `${y}-${m}-${day}`;
+      }
+
+      function addDaysISO(iso, delta) {
+        const d = parseLocalDate(iso);
+        d.setDate(d.getDate() + delta);
+        const y = d.getFullYear();
+        const m = String(d.getMonth() + 1).padStart(2, "0");
+        const day = String(d.getDate()).padStart(2, "0");
+        return `${y}-${m}-${day}`;
+      }
+
+      function defaultState() {
+        const start = addDaysISO(todayISO(), -365);
+        return {
+          main: {
+            id: "main",
+            title: "Hành trình của tôi",
+            date: start,
+            time: "00:00",
+            icon: "📅",
+            quote: "Mỗi ngày một bước nhỏ đều đáng ghi nhận"
+          },
+          trackers: [
+            { id: "tr-1", title: "Đọc sách mỗi ngày", date: addDaysISO(todayISO(), -120), icon: "📚" },
+            { id: "tr-2", title: "Tập chạy bộ", date: addDaysISO(todayISO(), -45), icon: "🏃" }
+          ],
+          milestones: [
+            { id: "ms-1", title: "Cột mốc 500 ngày", date: addDaysISO(todayISO(), 135), icon: "🎯" },
+            { id: "ms-2", title: "Bắt đầu học tiếng Anh", date: addDaysISO(todayISO(), -412), icon: "📝" }
+          ],
+          journal: [
+            {
+              id: "jn-1",
+              date: todayISO(),
+              title: "Tròn 1 năm duy trì",
+              note: "Nhìn lại chặng đường 365 ngày đầu tiên, mọi thứ đều ổn định hơn trước.",
+              icon: "🌟",
+              image: ""
+            },
+            {
+              id: "jn-2",
+              date: addDaysISO(todayISO(), -185),
+              title: "Nửa năm kiên trì",
+              note: "Đạt cột mốc 180 ngày, ghi chú lại để nhắc mình tiếp tục.",
+              icon: "📌",
+              image: ""
+            },
+            {
+              id: "jn-3",
+              date: start,
+              title: "Ngày bắt đầu",
+              note: "Ghi nhận ngày đầu tiên của hành trình.",
+              icon: "🚀",
+              image: ""
+            }
+          ],
+          settings: {
+            theme: "glass",
+            accent: "#2d6a7a",
+            displayMode: "both",
+            showClock: true,
+            font: "sans",
+            corners: "rounded",
+            bgImage: "",
+            bgBlur: 0,
+            bgDarken: 12,
+            pinEnabled: false,
+            pinCode: ""
+          }
+        };
+      }
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return defaultState();
+          const parsed = JSON.parse(raw);
+          const def = defaultState();
+          return {
+            main: { ...def.main, ...(parsed.main || {}) },
+            trackers: Array.isArray(parsed.trackers) ? parsed.trackers : def.trackers,
+            milestones: Array.isArray(parsed.milestones) ? parsed.milestones : def.milestones,
+            journal: Array.isArray(parsed.journal) ? parsed.journal : def.journal,
+            settings: { ...def.settings, ...(parsed.settings || {}) }
+          };
+        } catch (e) {
+          return defaultState();
+        }
+      }
+
+      let state = loadState();
+      let activeTab = "home";
+      let msFilter = "all";
+      let toastTimer = null;
+      let clockInterval = null;
+
+      // PIN state
+      let pinBuffer = "";
+      let pinMode = "unlock"; // "unlock" | "setup" | "confirm"
+      let pinPending = "";
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (e) {
+          showToast("Bộ nhớ đầy, hãy giảm kích thước ảnh hoặc sao lưu JSON");
+        }
+      }
+
+      function showToast(msg) {
+        const el = document.getElementById("toast");
+        if (!el) return;
+        el.textContent = msg;
+        el.classList.remove("opacity-0", "-translate-y-3");
+        el.classList.add("opacity-100", "translate-y-0");
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          el.classList.add("opacity-0", "-translate-y-3");
+          el.classList.remove("opacity-100", "translate-y-0");
+        }, 2400);
+      }
+
+      function parseLocalDate(iso, timeStr) {
+        if (!iso || typeof iso !== "string") return new Date();
+        const parts = iso.split("-").map(Number);
+        const [hh, mm] = (timeStr || "00:00").split(":").map(Number);
+        return new Date(parts[0] || 2025, (parts[1] || 1) - 1, parts[2] || 1, hh || 0, mm || 0, 0);
+      }
+
+      function formatVNDate(iso) {
+        if (!iso) return "--/--/----";
+        const [y, m, d] = iso.split("-");
+        if (!y || !m || !d) return iso;
+        return `${d}/${m}/${y}`;
+      }
+
+      function daysDiffFromToday(iso) {
+        const now = new Date();
+        const todayMidnight = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+        const target = parseLocalDate(iso, "00:00");
+        const targetMidnight = new Date(target.getFullYear(), target.getMonth(), target.getDate());
+        return Math.round((todayMidnight - targetMidnight) / 86400000);
+      }
+
+      function calcYMD(startIso, endDate) {
+        let start = parseLocalDate(startIso, "00:00");
+        let end = new Date(endDate.getFullYear(), endDate.getMonth(), endDate.getDate());
+        if (start > end) {
+          const tmp = start;
+          start = end;
+          end = tmp;
+        }
+        let years = end.getFullYear() - start.getFullYear();
+        let months = end.getMonth() - start.getMonth();
+        let days = end.getDate() - start.getDate();
+
+        if (days < 0) {
+          months -= 1;
+          const prevMonthEnd = new Date(end.getFullYear(), end.getMonth(), 0);
+          days += prevMonthEnd.getDate();
+        }
+        if (months < 0) {
+          years -= 1;
+          months += 12;
+        }
+        return { years, months, days };
+      }
+
+      function getNextMilestone(elapsed) {
+        const base = Math.max(0, elapsed);
+        const fixed = [7, 14, 30, 50, 100, 150, 200, 250, 300, 365, 400, 500, 600, 730, 800, 900, 1000, 1095, 1500, 1825, 2000, 2500, 3000, 3650, 5000, 10000];
+        let prev = 0;
+        for (const m of fixed) {
+          if (base < m) return { prev, target: m };
+          prev = m;
+        }
+        const step = 1000;
+        const next = Math.ceil((base + 1) / step) * step;
+        return { prev: next - step, target: next };
+      }
+
+      function escapeHtml(str) {
+        return String(str || "").replace(/[&<>"']/g, (ch) => ({
+          "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+        }[ch]));
+      }
+
+      function hexToRgba(hex, alpha) {
+        const clean = hex.replace("#", "");
+        const full = clean.length === 3 ? clean.split("").map(c => c + c).join("") : clean;
+        const num = parseInt(full, 16);
+        if (isNaN(num)) return `rgba(45, 106, 122, ${alpha})`;
+        const r = (num >> 16) & 255;
+        const g = (num >> 8) & 255;
+        const b = num & 255;
+        return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+      }
+
+      function applySettings() {
+        const s = state.settings;
+        document.body.setAttribute("data-theme", s.theme);
+        document.body.setAttribute("data-font", s.font);
+        document.body.setAttribute("data-corners", s.corners);
+        document.documentElement.style.setProperty("--accent", s.accent);
+        document.documentElement.style.setProperty("--accent-soft", hexToRgba(s.accent, s.theme === "dark" ? 0.24 : 0.14));
+        document.documentElement.style.setProperty("--bg-blur", `${s.bgBlur}px`);
+        document.documentElement.style.setProperty("--bg-darken", String((s.bgDarken || 0) / 100));
+
+        const bgLayer = document.getElementById("bgLayer");
+        const bgOverlay = document.getElementById("bgOverlay");
+        const removeBgBtn = document.getElementById("removeBgBtn");
+
+        if (s.bgImage) {
+          bgLayer.style.backgroundImage = `url("${s.bgImage}")`;
+          bgOverlay.classList.remove("no-image");
+          removeBgBtn.classList.remove("hidden");
+        } else {
+          bgLayer.style.backgroundImage = "none";
+          bgOverlay.classList.add("no-image");
+          removeBgBtn.classList.add("hidden");
+        }
+
+        // Settings UI sync
+        document.querySelectorAll(".theme-btn").forEach(btn => {
+          const active = btn.dataset.themeChoice === s.theme;
+          btn.className = `theme-btn px-3 py-2 rounded-xl border text-xs font-semibold transition ${active ? "accent-soft-bg accent-border" : "border-slate-400/25 muted-text"}`;
+        });
+        document.querySelectorAll(".color-dot").forEach(dot => {
+          const active = dot.dataset.color.toLowerCase() === s.accent.toLowerCase();
+          dot.style.boxShadow = active ? `0 0 0 3px #fff, 0 0 0 5px ${s.accent}` : "0 2px 6px rgba(0,0,0,0.12)";
+        });
+        document.getElementById("blurSlider").value = s.bgBlur;
+        document.getElementById("blurVal").textContent = `${s.bgBlur}px`;
+        document.getElementById("darkenSlider").value = s.bgDarken;
+        document.getElementById("darkenVal").textContent = `${s.bgDarken}%`;
+        document.getElementById("showClockToggle").checked = !!s.showClock;
+        document.getElementById("fontSelect").value = s.font;
+        document.getElementById("cornerSelect").value = s.corners;
+        document.getElementById("customColorInput").value = s.accent;
+        document.getElementById("pinToggle").checked = !!s.pinEnabled;
+        document.getElementById("pinStatusText").textContent = s.pinEnabled ? "Đang bật — khóa mỗi khi mở app" : "Đang tắt";
+        document.getElementById("changePinBtn").classList.toggle("hidden", !s.pinEnabled);
+        document.getElementById("quickLockBtn").classList.toggle("hidden", !s.pinEnabled);
+        document.getElementById("liveClockWrap").classList.toggle("hidden", !s.showClock);
+      }
+
+      function renderHome() {
+        const m = state.main;
+        const elapsed = daysDiffFromToday(m.date);
+        const absDays = Math.abs(elapsed);
+        const ymd = calcYMD(m.date, new Date());
+
+        document.getElementById("statusQuoteText").textContent = m.quote || "Nhấn để thêm dòng trạng thái";
+        document.getElementById("mainIconBox").textContent = m.icon || "📅";
+        document.getElementById("mainTitle").textContent = m.title || "Hành trình của tôi";
+        document.getElementById("mainStartLabel").textContent = (elapsed >= 0 ? "Từ " : "Đến ") + formatVNDate(m.date);
+
+        const banner = document.getElementById("milestoneBanner");
+        if (elapsed > 0 && (elapsed % 100 === 0 || elapsed % 365 === 0)) {
+          banner.classList.remove("hidden");
+          const label = elapsed % 365 === 0 ? `Tròn ${elapsed / 365} năm` : `Cột mốc ${elapsed} ngày`;
+          document.getElementById("milestoneBannerTitle").textContent = `Hôm nay là ${label}!`;
+          document.getElementById("milestoneBannerSub").textContent = `Chúc mừng bạn đã duy trì "${m.title}".`;
+        } else {
+          banner.classList.add("hidden");
+        }
+
+        const display = document.getElementById("mainCounterDisplay");
+        const mode = state.settings.displayMode || "both";
+        const suffix = elapsed >= 0 ? "ngày đã trôi qua" : "ngày nữa là đến";
+
+        if (mode === "days") {
+          display.innerHTML = `
+            <div class="counter-num accent-text">${absDays.toLocaleString("vi-VN")}</div>
+            <p class="text-base font-medium mt-2">${suffix}</p>
+          `;
+        } else if (mode === "ymd") {
+          display.innerHTML = `
+            <div class="grid grid-cols-3 gap-2 max-w-xs mx-auto my-2">
+              <div class="p-3 rounded-2xl accent-soft-bg">
+                <div class="text-3xl font-extrabold tabular-nums">${ymd.years}</div>
+                <div class="text-xs font-medium mt-1">Năm</div>
+              </div>
+              <div class="p-3 rounded-2xl accent-soft-bg">
+                <div class="text-3xl font-extrabold tabular-nums">${ymd.months}</div>
+                <div class="text-xs font-medium mt-1">Tháng</div>
+              </div>
+              <div class="p-3 rounded-2xl accent-soft-bg">
+                <div class="text-3xl font-extrabold tabular-nums">${ymd.days}</div>
+                <div class="text-xs font-medium mt-1">Ngày</div>
+              </div>
+            </div>
+            <p class="text-sm muted-text mt-2">${elapsed >= 0 ? "Kể từ ngày bắt đầu" : "Còn lại đến ngày mốc"}</p>
+          `;
+        } else {
+          display.innerHTML = `
+            <div class="counter-num accent-text">${absDays.toLocaleString("vi-VN")}</div>
+            <p class="text-base font-medium mt-2">${suffix}</p>
+            <p class="text-sm muted-text mt-1">${ymd.years} năm · ${ymd.months} tháng · ${ymd.days} ngày</p>
+          `;
+        }
+
+        document.querySelectorAll(".display-chip").forEach(btn => {
+          const active = btn.dataset.displayMode === mode;
+          btn.className = `display-chip px-3 py-1 rounded-full text-xs font-semibold border transition ${active ? "accent-soft-bg accent-border" : "border-transparent muted-text hover:opacity-80"}`;
+        });
+
+        // Milestone progress
+        const ms = getNextMilestone(Math.max(0, elapsed));
+        const remain = Math.max(0, ms.target - Math.max(0, elapsed));
+        const span = Math.max(1, ms.target - ms.prev);
+        const pct = Math.min(100, Math.max(0, Math.round(((Math.max(0, elapsed) - ms.prev) / span) * 100)));
+        document.getElementById("nextMilestoneLabel").textContent = `Mốc tiếp theo: ${ms.target.toLocaleString("vi-VN")} ngày`;
+        document.getElementById("nextMilestoneRemain").textContent = `Còn ${remain.toLocaleString("vi-VN")} ngày`;
+        document.getElementById("nextMilestoneBar").style.width = `${pct}%`;
+        document.getElementById("nextMilestoneDate").textContent = `Ngày đạt: ${formatVNDate(addDaysISO(m.date, ms.target))}`;
+        document.getElementById("nextMilestonePct").textContent = `${pct}%`;
+
+        // Secondary trackers
+        const list = document.getElementById("secondaryTrackersList");
+        if (!state.trackers.length) {
+          list.innerHTML = `<div class="glass-card p-4 text-center text-xs muted-text">Chưa có bộ đếm phụ. Nhấn "+ Thêm bộ đếm" để theo dõi thêm.</div>`;
+        } else {
+          list.innerHTML = state.trackers.map(tr => {
+            const d = daysDiffFromToday(tr.date);
+            const badge = d >= 0 ? `${d.toLocaleString("vi-VN")} ngày` : `Còn ${Math.abs(d).toLocaleString("vi-VN")} ngày`;
+            return `
+              <div class="glass-card p-3.5 flex items-center justify-between gap-3">
+                <button type="button" class="flex items-center gap-3 min-w-0 text-left flex-1" data-promote-tracker="${escapeHtml(tr.id)}">
+                  <span class="w-10 h-10 rounded-xl accent-soft-bg flex items-center justify-center text-lg shrink-0">${escapeHtml(tr.icon || "📌")}</span>
+                  <div class="min-w-0">
+                    <p class="font-semibold text-sm truncate">${escapeHtml(tr.title)}</p>
+                    <p class="text-xs muted-text">${formatVNDate(tr.date)} · Chạm để đưa lên chính</p>
+                  </div>
+                </button>
+                <div class="flex items-center gap-1.5 shrink-0">
+                  <span class="px-2.5 py-1 rounded-full accent-soft-bg text-xs font-bold tabular-nums">${badge}</span>
+                  <button type="button" class="p-1.5 rounded-lg muted-text hover:text-rose-500" data-del-tracker="${escapeHtml(tr.id)}" aria-label="Xóa">
+                    <i data-lucide="trash-2" class="w-4 h-4"></i>
+                  </button>
+                </div>
+              </div>
+            `;
+          }).join("");
+        }
+
+        updateClock();
+        refreshIcons();
+      }
+
+      function updateClock() {
+        const now = new Date();
+        const hh = String(now.getHours()).padStart(2, "0");
+        const mm = String(now.getMinutes()).padStart(2, "0");
+        const ss = String(now.getSeconds()).padStart(2, "0");
+        const el = document.getElementById("liveClock");
+        if (el) el.textContent = `${hh}:${mm}:${ss}`;
+      }
+
+      function renderMilestones() {
+        document.querySelectorAll(".ms-filter").forEach(btn => {
+          const active = btn.dataset.msFilter === msFilter;
+          btn.className = `ms-filter px-3.5 py-1.5 rounded-full text-xs font-semibold transition ${active ? "accent-bg" : "glass-card muted-text"}`;
+        });
+
+        const grid = document.getElementById("milestonesGrid");
+        const items = state.milestones
+          .map(ms => ({ ...ms, diff: daysDiffFromToday(ms.date) }))
+          .filter(ms => {
+            if (msFilter === "up") return ms.diff >= 0;
+            if (msFilter === "down") return ms.diff < 0;
+            return true;
+          })
+          .sort((a, b) => Math.abs(a.diff) - Math.abs(b.diff));
+
+        if (!items.length) {
+          grid.innerHTML = `<div class="glass-card p-6 text-center text-sm muted-text">Chưa có cột mốc nào trong mục này.</div>`;
+          return;
+        }
+
+        grid.innerHTML = items.map(ms => {
+          const isPast = ms.diff >= 0;
+          const label = isPast ? `${ms.diff.toLocaleString("vi-VN")} ngày trước` : `Còn ${Math.abs(ms.diff).toLocaleString("vi-VN")} ngày`;
+          return `
+            <div class="glass-card p-4 flex items-center justify-between gap-3">
+              <div class="flex items-center gap-3 min-w-0">
+                <span class="w-11 h-11 rounded-2xl accent-soft-bg flex items-center justify-center text-xl shrink-0">${escapeHtml(ms.icon || "🎯")}</span>
+                <div class="min-w-0">
+                  <p class="font-bold text-sm truncate">${escapeHtml(ms.title)}</p>
+                  <p class="text-xs muted-text mt-0.5">${formatVNDate(ms.date)} · ${isPast ? "Đã qua" : "Sắp tới"}</p>
+                </div>
+              </div>
+              <div class="flex items-center gap-2 shrink-0">
+                <span class="px-3 py-1 rounded-full ${isPast ? "accent-soft-bg" : "accent-bg"} text-xs font-bold tabular-nums">${label}</span>
+                <button type="button" class="p-1.5 rounded-lg muted-text hover:text-rose-500" data-del-ms="${escapeHtml(ms.id)}" aria-label="Xóa">
+                  <i data-lucide="trash-2" class="w-4 h-4"></i>
+                </button>
+              </div>
+            </div>
+          `;
+        }).join("");
+        refreshIcons();
+      }
+
+      function renderJournal() {
+        const list = document.getElementById("journalList");
+        const items = [...state.journal].sort((a, b) => (b.date || "").localeCompare(a.date || ""));
+        if (!items.length) {
+          list.classList.remove("timeline-line");
+          list.innerHTML = `<div class="glass-card p-6 text-center text-sm muted-text">Chưa có ghi chú nào. Hãy thêm mốc đầu tiên nhé!</div>`;
+          return;
+        }
+        list.classList.add("timeline-line");
+        list.innerHTML = items.map(jn => `
+          <article class="relative">
+            <span class="timeline-dot"></span>
+            <div class="glass-card p-4">
+              <div class="flex items-start justify-between gap-2 mb-1.5">
+                <span class="text-xs font-semibold accent-text">${formatVNDate(jn.date)}</span>
+                <button type="button" class="p-1 -mr-1 -mt-1 muted-text hover:text-rose-500" data-del-jn="${escapeHtml(jn.id)}" aria-label="Xóa">
+                  <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                </button>
+              </div>
+              <div class="flex gap-3">
+                <div class="min-w-0 flex-1">
+                  <h3 class="font-bold text-sm flex items-center gap-1.5">
+                    <span>${escapeHtml(jn.icon || "📝")}</span>
+                    <span class="truncate">${escapeHtml(jn.title)}</span>
+                  </h3>
+                  ${jn.note ? `<p class="text-xs muted-text mt-1 leading-relaxed whitespace-pre-wrap">${escapeHtml(jn.note)}</p>` : ""}
+                </div>
+                ${jn.image ? `<img src="${jn.image}" alt="${escapeHtml(jn.title)}" class="w-16 h-16 rounded-xl object-cover shrink-0 border border-white/50" />` : ""}
+              </div>
+            </div>
+          </article>
+        `).join("");
+        refreshIcons();
+      }
+
+      function switchTab(tab) {
+        activeTab = tab;
+        ["home", "milestones", "journal", "settings"].forEach(name => {
+          const sec = document.getElementById(`view-${name}`);
+          if (sec) sec.classList.toggle("hidden", name !== tab);
+        });
+        document.querySelectorAll(".tab-btn").forEach(btn => {
+          btn.classList.toggle("active", btn.dataset.tab === tab);
+        });
+        if (tab === "home") renderHome();
+        if (tab === "milestones") renderMilestones();
+        if (tab === "journal") renderJournal();
+        if (tab === "settings") applySettings();
+      }
+
+      function openModal(html) {
+        const root = document.getElementById("modalRoot");
+        const sheet = document.getElementById("modalSheet");
+        sheet.innerHTML = html;
+        root.classList.remove("hidden");
+        refreshIcons();
+      }
+
+      function closeModal() {
+        document.getElementById("modalRoot").classList.add("hidden");
+      }
+
+      function compressImage(file, maxW, maxH, quality, cb) {
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          const img = new Image();
+          img.onload = () => {
+            let w = img.width;
+            let h = img.height;
+            if (w > maxW) {
+              h = Math.round((h * maxW) / w);
+              w = maxW;
+            }
+            if (h > maxH) {
+              w = Math.round((w * maxH) / h);
+              h = maxH;
+            }
+            const canvas = document.createElement("canvas");
+            canvas.width = w;
+            canvas.height = h;
+            const ctx = canvas.getContext("2d");
+            ctx.drawImage(img, 0, 0, w, h);
+            cb(canvas.toDataURL("image/jpeg", quality));
+          };
+          img.src = ev.target.result;
+        };
+        reader.readAsDataURL(file);
+      }
+
+      function openEditMainModal() {
+        const m = state.main;
+        openModal(`
+          <div class="flex items-center justify-between mb-4">
+            <h3 class="text-lg font-bold">Chỉnh sửa bộ đếm chính</h3>
+            <button type="button" id="closeModalBtn" class="p-1.5 rounded-full muted-text"><i data-lucide="x" class="w-5 h-5"></i></button>
+          </div>
+          <form id="editMainForm" class="space-y-3.5">
+            <div>
+              <label class="text-xs font-semibold muted-text block mb-1">Tên hành trình / sự kiện</label>
+              <input id="emTitle" class="field-input" value="${escapeHtml(m.title)}" required />
+            </div>
+            <div class="grid grid-cols-3 gap-2.5">
+              <div class="col-span-2">
+                <label class="text-xs font-semibold muted-text block mb-1">Ngày bắt đầu</label>
+                <input id="emDate" type="date" class="field-input" value="${escapeHtml(m.date)}" required />
+              </div>
+              <div>
+                <label class="text-xs font-semibold muted-text block mb-1">Biểu tượng</label>
+                <input id="emIcon" class="field-input text-center text-lg" value="${escapeHtml(m.icon || "📅")}" maxlength="4" />
+              </div>
+            </div>
+            <div>
+              <label class="text-xs font-semibold muted-text block mb-1">Dòng trạng thái / lời nhắn</label>
+              <input id="emQuote" class="field-input" value="${escapeHtml(m.quote || "")}" placeholder="Ví dụ: Mỗi ngày tốt hơn 1%" />
+            </div>
+            <div class="flex gap-2.5 pt-2">
+              <button type="button" id="cancelModalBtn" class="flex-1 py-2.5 rounded-xl border border-slate-400/30 text-sm font-semibold">Hủy</button>
+              <button type="submit" class="flex-1 py-2.5 rounded-xl accent-bg text-sm font-semibold">Lưu thay đổi</button>
+            </div>
+          </form>
+        `);
+        document.getElementById("closeModalBtn").onclick = closeModal;
+        document.getElementById("cancelModalBtn").onclick = closeModal;
+        document.getElementById("editMainForm").onsubmit = (e) => {
+          e.preventDefault();
+          state.main.title = document.getElementById("emTitle").value.trim() || "Hành trình của tôi";
+          state.main.date = document.getElementById("emDate").value || todayISO();
+          state.main.icon = document.getElementById("emIcon").value.trim() || "📅";
+          state.main.quote = document.getElementById("emQuote").value.trim();
+          saveState();
+          renderHome();
+          closeModal();
+          showToast("Đã cập nhật bộ đếm chính");
+        };
+      }
+
+      function openAddTrackerModal() {
+        openModal(`
+          <div class="flex items-center justify-between mb-4">
+            <h3 class="text-lg font-bold">Thêm bộ đếm phụ</h3>
+            <button type="button" id="closeModalBtn" class="p-1.5 rounded-full muted-text"><i data-lucide="x" class="w-5 h-5"></i></button>
+          </div>
+          <form id="addTrackerForm" class="space-y-3.5">
+            <div>
+              <label class="text-xs font-semibold muted-text block mb-1">Tên bộ đếm</label>
+              <input id="trTitle" class="field-input" placeholder="Ví dụ: Bỏ nước ngọt" required />
+            </div>
+            <div class="grid grid-cols-3 gap-2.5">
+              <div class="col-span-2">
+                <label class="text-xs font-semibold muted-text block mb-1">Ngày bắt đầu / mục tiêu</label>
+                <input id="trDate" type="date" class="field-input" value="${todayISO()}" required />
+              </div>
+              <div>
+                <label class="text-xs font-semibold muted-text block mb-1">Biểu tượng</label>
+                <input id="trIcon" class="field-input text-center text-lg" value="📌" maxlength="4" />
+              </div>
+            </div>
+            <div class="flex gap-2.5 pt-2">
+              <button type="button" id="cancelModalBtn" class="flex-1 py-2.5 rounded-xl border border-slate-400/30 text-sm font-semibold">Hủy</button>
+              <button type="submit" class="flex-1 py-2.5 rounded-xl accent-bg text-sm font-semibold">Thêm mới</button>
+            </div>
+          </form>
+        `);
+        document.getElementById("closeModalBtn").onclick = closeModal;
+        document.getElementById("cancelModalBtn").onclick = closeModal;
+        document.getElementById("addTrackerForm").onsubmit = (e) => {
+          e.preventDefault();
+          state.trackers.unshift({
+            id: "tr-" + Date.now(),
+            title: document.getElementById("trTitle").value.trim(),
+            date: document.getElementById("trDate").value || todayISO(),
+            icon: document.getElementById("trIcon").value.trim() || "📌"
+          });
+          saveState();
+          renderHome();
+          closeModal();
+          showToast("Đã thêm bộ đếm phụ");
+        };
+      }
+
+      function openAddMilestoneModal() {
+        openModal(`
+          <div class="flex items-center justify-between mb-4">
+            <h3 class="text-lg font-bold">Thêm cột mốc</h3>
+            <button type="button" id="closeModalBtn" class="p-1.5 rounded-full muted-text"><i data-lucide="x" class="w-5 h-5"></i></button>
+          </div>
+          <form id="addMsForm" class="space-y-3.5">
+            <div>
+              <label class="text-xs font-semibold muted-text block mb-1">Tên cột mốc</label>
+              <input id="msTitle" class="field-input" placeholder="Ví dụ: Hoàn thành khóa học" required />
+            </div>
+            <div class="grid grid-cols-3 gap-2.5">
+              <div class="col-span-2">
+                <label class="text-xs font-semibold muted-text block mb-1">Ngày</label>
+                <input id="msDate" type="date" class="field-input" value="${addDaysISO(todayISO(), 30)}" required />
+              </div>
+              <div>
+                <label class="text-xs font-semibold muted-text block mb-1">Biểu tượng</label>
+                <input id="msIcon" class="field-input text-center text-lg" value="🎯" maxlength="4" />
+              </div>
+            </div>
+            <div class="flex gap-2.5 pt-2">
+              <button type="button" id="cancelModalBtn" class="flex-1 py-2.5 rounded-xl border border-slate-400/30 text-sm font-semibold">Hủy</button>
+              <button type="submit" class="flex-1 py-2.5 rounded-xl accent-bg text-sm font-semibold">Lưu cột mốc</button>
+            </div>
+          </form>
+        `);
+        document.getElementById("closeModalBtn").onclick = closeModal;
+        document.getElementById("cancelModalBtn").onclick = closeModal;
+        document.getElementById("addMsForm").onsubmit = (e) => {
+          e.preventDefault();
+          state.milestones.push({
+            id: "ms-" + Date.now(),
+            title: document.getElementById("msTitle").value.trim(),
+            date: document.getElementById("msDate").value || todayISO(),
+            icon: document.getElementById("msIcon").value.trim() || "🎯"
+          });
+          saveState();
+          renderMilestones();
+          closeModal();
+          showToast("Đã thêm cột mốc mới");
+        };
+      }
+
+      function openAddJournalModal() {
+        let pendingImage = "";
+        openModal(`
+          <div class="flex items-center justify-between mb-4">
+            <h3 class="text-lg font-bold">Thêm ghi chú nhật ký</h3>
+            <button type="button" id="closeModalBtn" class="p-1.5 rounded-full muted-text"><i data-lucide="x" class="w-5 h-5"></i></button>
+          </div>
+          <form id="addJnForm" class="space-y-3.5">
+            <div>
+              <label class="text-xs font-semibold muted-text block mb-1">Tiêu đề</label>
+              <input id="jnTitle" class="field-input" placeholder="Ví dụ: Hoàn thành chặng đầu" required />
+            </div>
+            <div class="grid grid-cols-3 gap-2.5">
+              <div class="col-span-2">
+                <label class="text-xs font-semibold muted-text block mb-1">Ngày</label>
+                <input id="jnDate" type="date" class="field-input" value="${todayISO()}" required />
+              </div>
+              <div>
+                <label class="text-xs font-semibold muted-text block mb-1">Biểu tượng</label>
+                <input id="jnIcon" class="field-input text-center text-lg" value="📝" maxlength="4" />
+              </div>
+            </div>
+            <div>
+              <label class="text-xs font-semibold muted-text block mb-1">Nội dung ghi chú</label>
+              <textarea id="jnNote" rows="3" class="field-input" placeholder="Viết vài dòng kỷ niệm..."></textarea>
+            </div>
+            <div class="flex items-center gap-3">
+              <label class="px-3.5 py-2 rounded-xl accent-soft-bg text-xs font-semibold cursor-pointer inline-flex items-center gap-1.5">
+                <i data-lucide="image-plus" class="w-4 h-4"></i>
+                Đính kèm ảnh
+                <input id="jnImageInput" type="file" accept="image/*" class="sr-only" />
+              </label>
+              <img id="jnPreview" class="w-12 h-12 rounded-xl object-cover hidden border border-white/50" alt="Xem trước" />
+            </div>
+            <div class="flex gap-2.5 pt-2">
+              <button type="button" id="cancelModalBtn" class="flex-1 py-2.5 rounded-xl border border-slate-400/30 text-sm font-semibold">Hủy</button>
+              <button type="submit" class="flex-1 py-2.5 rounded-xl accent-bg text-sm font-semibold">Lưu ghi chú</button>
+            </div>
+          </form>
+        `);
+        document.getElementById("closeModalBtn").onclick = closeModal;
+        document.getElementById("cancelModalBtn").onclick = closeModal;
+        document.getElementById("jnImageInput").onchange = (e) => {
+          const file = e.target.files && e.target.files[0];
+          if (!file) return;
+          compressImage(file, 640, 640, 0.72, (dataUrl) => {
+            pendingImage = dataUrl;
+            const prev = document.getElementById("jnPreview");
+            prev.src = dataUrl;
+            prev.classList.remove("hidden");
+          });
+        };
+        document.getElementById("addJnForm").onsubmit = (e) => {
+          e.preventDefault();
+          state.journal.push({
+            id: "jn-" + Date.now(),
+            date: document.getElementById("jnDate").value || todayISO(),
+            title: document.getElementById("jnTitle").value.trim(),
+            note: document.getElementById("jnNote").value.trim(),
+            icon: document.getElementById("jnIcon").value.trim() || "📝",
+            image: pendingImage
+          });
+          saveState();
+          renderJournal();
+          closeModal();
+          showToast("Đã lưu ghi chú mới");
+        };
+      }
+
+      function openConfirmModal(title, message, confirmLabel, onConfirm) {
+        openModal(`
+          <h3 class="text-lg font-bold mb-2">${escapeHtml(title)}</h3>
+          <p class="text-sm muted-text mb-5 leading-relaxed">${escapeHtml(message)}</p>
+          <div class="flex gap-2.5">
+            <button type="button" id="cancelConfirmBtn" class="flex-1 py-2.5 rounded-xl border border-slate-400/30 text-sm font-semibold">Hủy</button>
+            <button type="button" id="okConfirmBtn" class="flex-1 py-2.5 rounded-xl bg-rose-500 text-white text-sm font-semibold">${escapeHtml(confirmLabel)}</button>
+          </div>
+        `);
+        document.getElementById("cancelConfirmBtn").onclick = closeModal;
+        document.getElementById("okConfirmBtn").onclick = () => {
+          closeModal();
+          onConfirm();
+        };
+      }
+
+      // PIN keypad helpers
+      function renderPinDots() {
+        const dots = document.getElementById("pinDots");
+        dots.innerHTML = [0, 1, 2, 3].map(i => `
+          <span class="w-3.5 h-3.5 rounded-full border-2 transition ${i < pinBuffer.length ? "accent-bg accent-border scale-110" : "border-slate-400/50"}"></span>
+        `).join("");
+      }
+
+      function showPinScreen(mode) {
+        pinMode = mode;
+        pinBuffer = "";
+        pinPending = "";
+        document.getElementById("pinError").textContent = "";
+        const cancelBtn = document.getElementById("pinCancelBtn");
+        const spacer = document.getElementById("pinSpacer");
+
+        if (mode === "unlock") {
+          document.getElementById("pinTitle").textContent = "Nhập mã PIN";
+          document.getElementById("pinSubtitle").textContent = "Nhập 4 chữ số để mở khóa ứng dụng";
+          cancelBtn.classList.add("hidden");
+          spacer.classList.remove("hidden");
+        } else {
+          document.getElementById("pinTitle").textContent = "Đặt mã PIN mới";
+          document.getElementById("pinSubtitle").textContent = "Chọn 4 chữ số bảo vệ ứng dụng";
+          cancelBtn.classList.remove("hidden");
+          spacer.classList.add("hidden");
+        }
+        renderPinDots();
+        document.getElementById("pinScreen").classList.remove("hidden");
+      }
+
+      function hidePinScreen() {
+        document.getElementById("pinScreen").classList.add("hidden");
+        applySettings();
+      }
+
+      function handlePinInput(digit) {
+        if (pinBuffer.length >= 4) return;
+        pinBuffer += digit;
+        document.getElementById("pinError").textContent = "";
+        renderPinDots();
+
+        if (pinBuffer.length === 4) {
+          setTimeout(() => {
+            if (pinMode === "unlock") {
+              if (pinBuffer === state.settings.pinCode) {
+                hidePinScreen();
+              } else {
+                document.getElementById("pinError").textContent = "Mã PIN không đúng, thử lại.";
+                pinBuffer = "";
+                renderPinDots();
+              }
+            } else if (pinMode === "setup") {
+              pinPending = pinBuffer;
+              pinBuffer = "";
+              pinMode = "confirm";
+              document.getElementById("pinTitle").textContent = "Xác nhận mã PIN";
+              document.getElementById("pinSubtitle").textContent = "Nhập lại 4 chữ số vừa chọn";
+              renderPinDots();
+            } else if (pinMode === "confirm") {
+              if (pinBuffer === pinPending) {
+                state.settings.pinEnabled = true;
+                state.settings.pinCode = pinBuffer;
+                saveState();
+                hidePinScreen();
+                showToast("Đã bật khóa mã PIN");
+              } else {
+                document.getElementById("pinError").textContent = "Hai lần nhập chưa khớp, hãy nhập lại.";
+                pinMode = "setup";
+                pinBuffer = "";
+                pinPending = "";
+                document.getElementById("pinTitle").textContent = "Đặt mã PIN mới";
+                document.getElementById("pinSubtitle").textContent = "Chọn 4 chữ số bảo vệ ứng dụng";
+                renderPinDots();
+              }
+            }
+          }, 120);
+        }
+      }
+
+      function refreshIcons() {
+        if (window.lucide && typeof window.lucide.createIcons === "function") {
+          window.lucide.createIcons();
+        }
+      }
+
+      // Wire events
+      document.querySelectorAll(".tab-btn").forEach(btn => {
+        btn.addEventListener("click", () => switchTab(btn.dataset.tab));
+      });
+
+      document.getElementById("editMainBtn").addEventListener("click", openEditMainModal);
+      document.getElementById("statusQuoteBtn").addEventListener("click", openEditMainModal);
+      document.getElementById("quickLockBtn").addEventListener("click", () => showPinScreen("unlock"));
+      document.getElementById("addTrackerBtn").addEventListener("click", openAddTrackerModal);
+      document.getElementById("addMilestoneBtn").addEventListener("click", openAddMilestoneModal);
+      document.getElementById("addJournalBtn").addEventListener("click", openAddJournalModal);
+
+      document.querySelectorAll(".display-chip").forEach(btn => {
+        btn.addEventListener("click", () => {
+          state.settings.displayMode = btn.dataset.displayMode;
+          saveState();
+          renderHome();
+        });
+      });
+
+      document.getElementById("secondaryTrackersList").addEventListener("click", (e) => {
+        const delBtn = e.target.closest("[data-del-tracker]");
+        if (delBtn) {
+          const id = delBtn.dataset.delTracker;
+          state.trackers = state.trackers.filter(t => t.id !== id);
+          saveState();
+          renderHome();
+          showToast("Đã xóa bộ đếm phụ");
+          return;
+        }
+        const proBtn = e.target.closest("[data-promote-tracker]");
+        if (proBtn) {
+          const id = proBtn.dataset.promoteTracker;
+          const idx = state.trackers.findIndex(t => t.id === id);
+          if (idx === -1) return;
+          const picked = state.trackers[idx];
+          const oldMain = {
+            id: "tr-" + Date.now(),
+            title: state.main.title,
+            date: state.main.date,
+            icon: state.main.icon
+          };
+          state.main.title = picked.title;
+          state.main.date = picked.date;
+          state.main.icon = picked.icon;
+          state.trackers.splice(idx, 1, oldMain);
+          saveState();
+          renderHome();
+          showToast(`Đã đưa "${picked.title}" lên bộ đếm chính`);
+        }
+      });
+
+      document.querySelectorAll(".ms-filter").forEach(btn => {
+        btn.addEventListener("click", () => {
+          msFilter = btn.dataset.msFilter;
+          renderMilestones();
+        });
+      });
+
+      document.querySelectorAll(".quick-ms").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const days = Number(btn.dataset.days);
+          const targetDate = addDaysISO(state.main.date, days);
+          const label = days === 365 ? "1 năm" : `${days} ngày`;
+          state.milestones.push({
+            id: "ms-" + Date.now(),
+            title: `${label} · ${state.main.title}`,
+            date: targetDate,
+            icon: "🏁"
+          });
+          saveState();
+          renderMilestones();
+          showToast(`Đã thêm mốc ${label}`);
+        });
+      });
+
+      document.getElementById("milestonesGrid").addEventListener("click", (e) => {
+        const delBtn = e.target.closest("[data-del-ms]");
+        if (!delBtn) return;
+        const id = delBtn.dataset.delMs;
+        state.milestones = state.milestones.filter(m => m.id !== id);
+        saveState();
+        renderMilestones();
+        showToast("Đã xóa cột mốc");
+      });
+
+      document.getElementById("journalList").addEventListener("click", (e) => {
+        const delBtn = e.target.closest("[data-del-jn]");
+        if (!delBtn) return;
+        const id = delBtn.dataset.delJn;
+        state.journal = state.journal.filter(j => j.id !== id);
+        saveState();
+        renderJournal();
+        showToast("Đã xóa ghi chú");
+      });
+
+      // Settings listeners
+      document.querySelectorAll(".theme-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          state.settings.theme = btn.dataset.themeChoice;
+          saveState();
+          applySettings();
+        });
+      });
+
+      document.querySelectorAll(".color-dot").forEach(dot => {
+        dot.addEventListener("click", () => {
+          state.settings.accent = dot.dataset.color;
+          saveState();
+          applySettings();
+        });
+      });
+
+      document.getElementById("customColorInput").addEventListener("input", (e) => {
+        state.settings.accent = e.target.value;
+        saveState();
+        applySettings();
+      });
+
+      document.getElementById("bgUploadInput").addEventListener("change", (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        compressImage(file, 1080, 1920, 0.72, (dataUrl) => {
+          state.settings.bgImage = dataUrl;
+          saveState();
+          applySettings();
+          showToast("Đã cập nhật hình nền");
+        });
+        e.target.value = "";
+      });
+
+      document.getElementById("removeBgBtn").addEventListener("click", () => {
+        state.settings.bgImage = "";
+        saveState();
+        applySettings();
+        showToast("Đã xóa hình nền");
+      });
+
+      document.getElementById("blurSlider").addEventListener("input", (e) => {
+        state.settings.bgBlur = Number(e.target.value);
+        document.documentElement.style.setProperty("--bg-blur", `${state.settings.bgBlur}px`);
+        document.getElementById("blurVal").textContent = `${state.settings.bgBlur}px`;
+        saveState();
+      });
+
+      document.getElementById("darkenSlider").addEventListener("input", (e) => {
+        state.settings.bgDarken = Number(e.target.value);
+        document.documentElement.style.setProperty("--bg-darken", String(state.settings.bgDarken / 100));
+        document.getElementById("darkenVal").textContent = `${state.settings.bgDarken}%`;
+        saveState();
+      });
+
+      document.getElementById("showClockToggle").addEventListener("change", (e) => {
+        state.settings.showClock = e.target.checked;
+        saveState();
+        applySettings();
+      });
+
+      document.getElementById("fontSelect").addEventListener("change", (e) => {
+        state.settings.font = e.target.value;
+        saveState();
+        applySettings();
+      });
+
+      document.getElementById("cornerSelect").addEventListener("change", (e) => {
+        state.settings.corners = e.target.value;
+        saveState();
+        applySettings();
+      });
+
+      document.getElementById("pinToggle").addEventListener("change", (e) => {
+        if (e.target.checked) {
+          showPinScreen("setup");
+        } else {
+          state.settings.pinEnabled = false;
+          state.settings.pinCode = "";
+          saveState();
+          applySettings();
+          showToast("Đã tắt khóa mã PIN");
+        }
+      });
+
+      document.getElementById("changePinBtn").addEventListener("click", () => showPinScreen("setup"));
+
+      document.querySelectorAll("[data-pin-num]").forEach(btn => {
+        btn.addEventListener("click", () => handlePinInput(btn.dataset.pinNum));
+      });
+      document.getElementById("pinBackBtn").addEventListener("click", () => {
+        pinBuffer = pinBuffer.slice(0, -1);
+        renderPinDots();
+      });
+      document.getElementById("pinCancelBtn").addEventListener("click", hidePinScreen);
+
+      document.getElementById("exportBtn").addEventListener("click", () => {
+        const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `dem-ngay-backup-${todayISO()}.json`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+        showToast("Đã xuất file sao lưu JSON");
+      });
+
+      document.getElementById("importInput").addEventListener("change", (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          try {
+            const parsed = JSON.parse(ev.target.result);
+            if (!parsed || !parsed.main || !parsed.main.date) {
+              throw new Error("invalid");
+            }
+            const def = defaultState();
+            state = {
+              main: { ...def.main, ...parsed.main },
+              trackers: Array.isArray(parsed.trackers) ? parsed.trackers : [],
+              milestones: Array.isArray(parsed.milestones) ? parsed.milestones : [],
+              journal: Array.isArray(parsed.journal) ? parsed.journal : [],
+              settings: { ...def.settings, ...(parsed.settings || {}) }
+            };
+            saveState();
+            applySettings();
+            switchTab(activeTab);
+            showToast("Đã khôi phục dữ liệu thành công");
+          } catch (err) {
+            showToast("File JSON không hợp lệ");
+          }
+        };
+        reader.readAsText(file);
+        e.target.value = "";
+      });
+
+      document.getElementById("resetBtn").addEventListener("click", () => {
+        openConfirmModal(
+          "Đặt lại dữ liệu mẫu?",
+          "Toàn bộ bộ đếm, cột mốc và nhật ký hiện tại trên máy này sẽ được thay bằng dữ liệu mẫu ban đầu.",
+          "Đặt lại",
+          () => {
+            state = defaultState();
+            saveState();
+            applySettings();
+            switchTab("home");
+            showToast("Đã đặt lại dữ liệu mẫu");
+          }
+        );
+      });
+
+      document.getElementById("modalRoot").addEventListener("click", (e) => {
+        if (e.target.id === "modalRoot") closeModal();
+      });
+
+      // Init
+      applySettings();
+      renderHome();
+      if (state.settings.pinEnabled && state.settings.pinCode) {
+        showPinScreen("unlock");
+      }
+      clearInterval(clockInterval);
+      clockInterval = setInterval(updateClock, 1000);
+    })();
+  </script>
+  <script>
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("./sw.js").catch(() => {});
+      });
+    }
+  </script>
+</body>
+</html>
